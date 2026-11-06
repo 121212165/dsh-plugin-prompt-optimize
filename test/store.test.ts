@@ -1,8 +1,8 @@
 /** rewrite.ts 与 store.ts：五段骨架重排 + history FIFO。 */
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { homedir, tmpdir } from 'node:os';
+import { isAbsolute, join } from 'node:path';
 import { test, after } from 'node:test';
 
 import { review } from '../src/rules.ts';
@@ -44,8 +44,12 @@ test('History：FIFO 淘汰 + 坏行跳过', () => {
 
 test('History：~ 路径展开与默认目录', () => {
   const expanded = new History('~/.dsh/x', 100).path;
-  assert.ok(/^[A-Za-z]:[\\/]/.test(expanded));
+  assert.ok(isAbsolute(expanded));
+  assert.equal(expanded, join(homedir(), '.dsh', 'x', 'history.jsonl'));
   assert.ok(expanded.endsWith('history.jsonl'));
-  assert.ok(new History(undefined, 100).path.includes('prompt-optimize'));
+  assert.equal(new History('~', 100).path, join(homedir(), 'history.jsonl'));
+  assert.equal(new History('~/', 100).path, join(homedir(), 'history.jsonl'));
+  assert.equal(new History(undefined, 100).path, join(homedir(), '.dsh', 'prompt-optimize', 'history.jsonl'));
+  assert.equal(new History(join(dir, '~', 'custom'), 100).path, join(dir, '~', 'custom', 'history.jsonl'));
   assert.equal(new History(undefined, 10).maxRows, 10);
 });
