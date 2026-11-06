@@ -13,18 +13,18 @@ export interface Config {
     maxHistory: number;
     order: number;
 }
-export declare const Config: Schema<Schemastery.ObjectS<{
-    enabled: Schema<boolean, boolean>;
-    dataDir: Schema<string, string>;
-    useLLM: Schema<boolean, boolean>;
-    maxHistory: Schema<number, number>;
-    order: Schema<number, number>;
-}>, Schemastery.ObjectT<{
-    enabled: Schema<boolean, boolean>;
-    dataDir: Schema<string, string>;
-    useLLM: Schema<boolean, boolean>;
-    maxHistory: Schema<number, number>;
-    order: Schema<number, number>;
-}>>;
+export declare const Config: Schema<Schemastery.ObjectS<NoInfer<{
+    enabled: Schema<boolean, boolean, "defined">;
+    dataDir: Schema<string, string, "plain">;
+    useLLM: Schema<boolean, boolean, "defined">;
+    maxHistory: Schema<number, number, "defined">;
+    order: Schema<number, number, "defined">;
+}>>, Schemastery.ObjectT<NoInfer<{
+    enabled: Schema<boolean, boolean, "defined">;
+    dataDir: Schema<string, string, "plain">;
+    useLLM: Schema<boolean, boolean, "defined">;
+    maxHistory: Schema<number, number, "defined">;
+    order: Schema<number, number, "defined">;
+}>>, "plain">;
 export declare function apply(ctx: Context, config: Config): void;
 //# sourceMappingURL=plugin.d.ts.map
