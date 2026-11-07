@@ -2,7 +2,7 @@
  * 改写历史：~\.dsh\prompt-optimize\history.jsonl，上限 FIFO 淘汰。
  */
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
@@ -30,7 +30,9 @@ export class History {
     mkdirSync(join(this.path, '..'), { recursive: true });
     const lines = existsSync(this.path) ? readFileSync(this.path, 'utf8').split(/\r?\n/).filter(Boolean) : [];
     lines.push(JSON.stringify(row));
-    writeFileSync(this.path, `${lines.slice(-this.maxRows).join('\n')}\n`, 'utf8');
+    const tmp = `${this.path}.${process.pid}.tmp`;
+    writeFileSync(tmp, `${lines.slice(-this.maxRows).join('\n')}\n`, 'utf8');
+    renameSync(tmp, this.path);
   }
 
   readAll(): HistoryRow[] {
