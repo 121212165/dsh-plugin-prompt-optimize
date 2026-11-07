@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-prompt-optimize",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "dsh plugin: 提示词审查与改写（与 prompt-vault 分工：vault 存、本插件审）——8 条本地规则出问题清单，模板重排生成改写稿；/opt 与 prompt_review / prompt_rewrite。",
   "type": "module",
   "license": "MIT",
