@@ -1,6 +1,6 @@
 /**
  * 改写：五段式骨架（角色→任务→约束→输出格式→示例留白），保留原文的事实细节。
- * 本地重排（默认），可选 useLLM 走 llm 服务二稿（由 plugin.ts 接线）。
+ * 本地重排（默认）；useLLM 二稿仍为预留，不在此调用模型。
  */
 import type { Review } from './rules.ts';
 export interface RewriteResult {
