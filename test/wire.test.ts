@@ -68,7 +68,9 @@ test('tools: prompt_review / prompt_rewrite', async () => {
   assert.match(rewriteText, /# 角色/);
 });
 
-test('save 分支：指到 prompt-vault 文件', () => {
+test('save 分支：指向 prompt-vault 的 library.jsonl 并注明仅回显', () => {
   const out = opt().handler({ rawInput: 'save 這段話以後重用：你是译员…' });
-  assert.match(out.text, /prompt-vault\/prompts\.jsonl/);
+  assert.match(out.text, /prompt-vault\/library\.jsonl/);
+  assert.match(out.text, /仅作导入提示/);
+  assert.ok(!out.text.includes('prompts.jsonl'));
 });

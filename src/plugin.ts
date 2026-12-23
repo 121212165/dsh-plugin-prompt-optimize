@@ -30,6 +30,11 @@ export const Config = Schema.object({
   order: Schema.number().default(780),
 });
 
+function errorMessage(error: unknown): string {
+  if (error && typeof error === 'object' && 'message' in error) return String((error as { message: unknown }).message);
+  return String(error);
+}
+
 export function apply(ctx: Context, config: Config): void {
   const log = ctx.logger(name);
   if (!config.enabled) return void log.info('disabled by config');
@@ -39,25 +44,37 @@ export function apply(ctx: Context, config: Config): void {
     try {
       history.append({ input, outputPreview, issues: issueRules, at: new Date().toISOString() });
     } catch (error) {
-      log.warn(`history 写入失败：${String(error)}`);
+      log.warn(`history 写入失败：${errorMessage(error)}`);
     }
   };
 
   ctx.commands.register({
     name: 'opt',
-    description: '提示词优化：/opt <prompt 审查> | /opt rewrite <prompt> | /opt save <prompt 写入 prompt-vault> | /opt history',
+    description: '提示词优化：/opt <prompt 审查> | /opt rewrite <prompt> | /opt save <prompt 查看 vault 导入提示> | /opt history',
     input: { hint: '[rewrite|save|history] <文本>' },
     handler: ({ rawInput }) => {
       const raw = String(rawInput ?? '').trim();
       const verb = raw.split(/\s+/)[0] ?? '';
       if (verb === 'history') {
-        const rows = history.readAll();
-        if (!rows.length) return { kind: 'success', text: '还没有优化历史。' };
-        const lines = rows.slice(-10).reverse().map((row) => `  ${row.at.slice(0, 16).replace('T', ' ')} 命中[${row.issues.join(',') || '无'}] ${row.input.slice(0, 40)}…`);
-        return { kind: 'success', text: `最近 ${lines.length} 条（共 ${rows.length}）：\n${lines.join('\n')}` };
+        try {
+          const { rows, skipped } = history.readWithStats();
+          if (!rows.length) {
+            return { kind: 'success', text: skipped ? `还没有优化历史（⚠ ${skipped} 行损坏已跳过）。` : '还没有优化历史。' };
+          }
+          const lines = rows.slice(-10).reverse().map((row) => `  ${row.at.slice(0, 16).replace('T', ' ')} 命中[${row.issues.join(',') || '无'}] ${row.input.slice(0, 40)}…`);
+          const suffix = skipped ? `\n⚠ ${skipped} 行损坏已跳过` : '';
+          return { kind: 'success', text: `最近 ${lines.length} 条（共 ${rows.length}）：\n${lines.join('\n')}${suffix}` };
+        } catch (error) {
+          return { kind: 'error', text: `读取优化历史失败（${history.path}）：${errorMessage(error)}` };
+        }
       }
       if (verb === 'save') {
-        return { kind: 'success', text: `save 指向 prompt-vault 的数据文件（~/.dsh/prompt-vault/prompts.jsonl）。本命令的 save 动作直接把下面文案交给 vault：\n${raw.slice('save'.length).trim()}` };
+        const text = raw.slice('save'.length).trim();
+        if (!text) return { kind: 'error', text: '用法：/opt save <要保存的提示词>' };
+        return {
+          kind: 'success',
+          text: `save 仅作导入提示，不会写入 prompt-vault。prompt-vault 的数据文件是 ~/.dsh/prompt-vault/library.jsonl；把下面文案整理为 Markdown（## 标题 + 正文）后，用 /pv import <文件> 导入：\n${text}`,
+        };
       }
       const isRewrite = verb === 'rewrite';
       const text = (isRewrite ? raw.slice('rewrite'.length) : raw).trim();
@@ -88,7 +105,7 @@ export function apply(ctx: Context, config: Config): void {
       async execute(args) {
         const prompt = String(args.prompt ?? '');
         const result = review(prompt);
-        commit(prompt, result.issues.map((issue) => issue.rule), '');
+        if (prompt.trim()) commit(prompt, result.issues.map((issue) => issue.rule), '');
         return renderReview(prompt, result);
       },
     }),
@@ -108,7 +125,7 @@ export function apply(ctx: Context, config: Config): void {
         const prompt = String(args.prompt ?? '');
         const result = review(prompt);
         const re = rewrite(prompt, result);
-        commit(prompt, result.issues.map((issue) => issue.rule), re.text.slice(0, 120));
+        if (prompt.trim()) commit(prompt, result.issues.map((issue) => issue.rule), re.text.slice(0, 120));
         return renderRewrite(re, result.issues.length);
       },
     }),
